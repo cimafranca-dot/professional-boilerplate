@@ -1,5 +1,5 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://ipt2026-final.onrender.com/api',
-  frontendUrl: 'https://your-app.vercel.app',
+  apiUrl: 'https://ipt2026-final-dvfa.onrender.com/api',
+  frontendUrl: 'https://professional-boilerplate-omega.vercel.app',
 };
