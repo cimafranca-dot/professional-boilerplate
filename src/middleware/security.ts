@@ -9,7 +9,9 @@ export const helmetMiddleware = helmet({
 });
 
 export const corsMiddleware = cors({
-    origin: config.frontendUrl,
+    origin: config.isProd
+        ? config.frontendUrl
+        : ['http://localhost:4200', 'http://localhost:3000'],
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],

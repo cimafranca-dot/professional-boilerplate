@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import express from 'express';
+import compression from 'compression';
 import { config } from './config/env';
 import { AppDataSource } from './config/data-source';
 import { logger } from './utils/logger';
@@ -21,6 +22,7 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(helmetMiddleware);
 app.use(corsMiddleware);
+app.use(compression());
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use('/api/', apiLimiter);

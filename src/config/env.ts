@@ -12,7 +12,8 @@ const envSchema = Joi.object({
   DB_PORT: Joi.number().default(3306),
   DB_USERNAME: Joi.string().required(),
   DB_PASSWORD: Joi.string().required(),
-  DB_DATABASE: Joi.string().required(),
+   DB_DATABASE: Joi.string().required(),
+   DB_SSL: Joi.boolean().default(false),
   FRONTEND_URL: Joi.string().uri().default('http://localhost:4200'),
 
   // Add JWT configuration
@@ -47,6 +48,7 @@ export const config = {
     username: env.DB_USERNAME,
     password: env.DB_PASSWORD,
     database: env.DB_DATABASE,
+    ssl: env.DB_SSL,
   },
   frontendUrl: env.FRONTEND_URL,
 
