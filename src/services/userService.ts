@@ -14,7 +14,50 @@ interface FindAllOptions {
     order: 'ASC' | 'DESC';
 }
 
+interface AdminOverview {
+    totalUsers: number;
+    activeUsers: number;
+    disabledUsers: number;
+    activeAdmins: number;
+    recentUsers: Array<Pick<User, 'id' | 'name' | 'email' | 'role' | 'isActive' | 'createdAt'>>;
+}
+
 export class UserService {
+    static async getAdminOverview(): Promise<AdminOverview> {
+        const [
+            totalUsers,
+            activeUsers,
+            disabledUsers,
+            activeAdmins,
+            recentUsers,
+        ] = await Promise.all([
+            userRepository.count(),
+            userRepository.count({ where: { isActive: true } }),
+            userRepository.count({ where: { isActive: false } }),
+            userRepository.count({ where: { isActive: true, role: 'admin' } }),
+            userRepository.find({
+                select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                    role: true,
+                    isActive: true,
+                    createdAt: true,
+                },
+                order: { createdAt: 'DESC' },
+                take: 5,
+            }),
+        ]);
+
+        return {
+            totalUsers,
+            activeUsers,
+            disabledUsers,
+            activeAdmins,
+            recentUsers,
+        };
+    }
+
     static async findAll(options: FindAllOptions): Promise<[User[], number]> {
         const { page, limit, sort, order } = options;
         const skip = (page - 1) * limit;

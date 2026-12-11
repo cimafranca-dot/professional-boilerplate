@@ -1,6 +1,6 @@
 <div class="dashboard">
   <header class="dashboard-header">
-    <h1>Dashboard</h1>
+    <h1>{{ currentUser()?.role === 'admin' ? 'Admin Dashboard' : 'Dashboard' }}</h1>
 
     <nav class="dashboard-nav" aria-label="Main navigation">
       <a routerLink="/dashboard" routerLinkActive="active">Overview</a>
@@ -20,23 +20,123 @@
     }
   </header>
 
-  <main class="dashboard-content">
-    <div class="welcome-card">
-      <h2>Welcome to Your Dashboard</h2>
-      @if (currentUser(); as user) {
-        <p>You are logged in as <strong>{{ user.email }}</strong></p>
-        <p>Account created: {{ user.createdAt | date:'medium' }}</p>
-      }
-    </div>
+  @if (currentUser(); as user) {
+    @if (user.role === 'admin') {
+      <main class="dashboard-content admin-dashboard">
+        <section class="admin-welcome">
+          <div>
+            <p class="eyebrow">ADMIN OVERVIEW</p>
+            <h2>Welcome back, {{ user.name }}</h2>
+            <p>Manage accounts and review the latest registrations.</p>
+          </div>
+          <div class="admin-quick-actions">
+            <a class="admin-action primary" routerLink="/users">Manage users</a>
+            <a class="admin-action secondary" routerLink="/tasks">My tasks</a>
+          </div>
+        </section>
 
-    <div class="info-card">
-      <h3>Your Authentication Status</h3>
-      <ul>
-        <li>✓ JWT Token stored securely</li>
-        <li>✓ Email verified</li>
-        <li>✓ Protected routes working</li>
-        <li>✓ Automatic token attachment</li>
-      </ul>
-    </div>
-  </main>
+        <section class="admin-section" aria-labelledby="account-overview-title">
+          <div class="admin-section-heading">
+            <div>
+              <h2 id="account-overview-title">Account overview</h2>
+              <p>Live totals across registered accounts.</p>
+            </div>
+            <button
+              class="admin-refresh"
+              type="button"
+              [disabled]="adminOverviewLoading"
+              (click)="loadAdminOverview()"
+            >
+              {{ adminOverviewLoading ? 'Refreshing...' : 'Refresh' }}
+            </button>
+          </div>
+
+          @if (adminOverviewLoading && !adminOverview) {
+            <p class="admin-message" role="status">Loading admin overview...</p>
+          } @else if (adminOverviewError) {
+            <div class="admin-error" role="alert">
+              <span>{{ adminOverviewError }}</span>
+              <button type="button" (click)="loadAdminOverview()">Retry</button>
+            </div>
+          } @else if (adminOverview) {
+            <div class="admin-stats">
+              <article class="admin-stat">
+                <span class="stat-label">Total users</span>
+                <strong>{{ adminOverview.totalUsers }}</strong>
+                <span>All registered accounts</span>
+              </article>
+              <article class="admin-stat">
+                <span class="stat-label">Active users</span>
+                <strong>{{ adminOverview.activeUsers }}</strong>
+                <span>Accounts enabled</span>
+              </article>
+              <article class="admin-stat">
+                <span class="stat-label">Disabled</span>
+                <strong>{{ adminOverview.disabledUsers }}</strong>
+                <span>Accounts not enabled</span>
+              </article>
+              <article class="admin-stat">
+                <span class="stat-label">Active admins</span>
+                <strong>{{ adminOverview.activeAdmins }}</strong>
+                <span>Administrator accounts enabled</span>
+              </article>
+            </div>
+
+            <section class="recent-users" aria-labelledby="recent-users-title">
+              <div class="admin-section-heading">
+                <div>
+                  <h2 id="recent-users-title">Recent users</h2>
+                  <p>The latest accounts added to the directory.</p>
+                </div>
+                <a class="text-link" routerLink="/users">View all users</a>
+              </div>
+
+              @if (adminOverview.recentUsers.length === 0) {
+                <p class="admin-message">No users have registered yet.</p>
+              } @else {
+                <div class="recent-users-list">
+                  @for (recentUser of adminOverview.recentUsers; track recentUser.id) {
+                    <article class="recent-user">
+                      <div class="recent-user-details">
+                        <strong>{{ recentUser.name }}</strong>
+                        <span>{{ recentUser.email }}</span>
+                      </div>
+                      <span class="role-badge" [class.admin-role]="recentUser.role === 'admin'">
+                        {{ recentUser.role }}
+                      </span>
+                      <span
+                        class="account-state"
+                        [class.disabled-state]="!recentUser.isActive"
+                      >
+                        {{ recentUser.isActive ? 'Active' : 'Disabled' }}
+                      </span>
+                      <time>{{ recentUser.createdAt | date: 'mediumDate' }}</time>
+                    </article>
+                  }
+                </div>
+              }
+            </section>
+          }
+        </section>
+      </main>
+    } @else {
+      <main class="dashboard-content">
+        <div class="welcome-card">
+          <h2>Welcome to Your Dashboard</h2>
+          <p>You are logged in as <strong>{{ user.email }}</strong></p>
+          <p>Account created: {{ user.createdAt | date:'medium' }}</p>
+        </div>
+
+        <div class="info-card">
+          <h3>Your Authentication Status</h3>
+          <ul>
+            <li>✓ JWT Token stored securely</li>
+            <li>✓ Email verified</li>
+            <li>✓ Protected routes working</li>
+            <li>✓ Automatic token attachment</li>
+          </ul>
+        </div>
+      </main>
+    }
+  }
 </div>

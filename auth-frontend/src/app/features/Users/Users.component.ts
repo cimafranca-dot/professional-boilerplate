@@ -115,13 +115,20 @@ export class UsersComponent implements OnInit {
   }
 
   createUser(): void {
+    const name = this.name.trim();
+    const email = this.email.trim();
+    if (name.length < 2) {
+      this.formError = 'Name must be at least 2 characters.';
+      return;
+    }
+
     this.saving = true;
     this.formError = '';
 
     this.http
       .post<ApiResponse<User>>(this.usersUrl, {
-        name: this.name.trim(),
-        email: this.email.trim(),
+        name,
+        email,
         password: this.password,
         role: this.role,
       })
@@ -155,6 +162,34 @@ export class UsersComponent implements OnInit {
       { isActive: !user.isActive },
       user.isActive ? 'User disabled.' : 'User enabled.'
     );
+  }
+
+  deleteUser(user: User): void {
+    const confirmed = window.confirm(
+      `Permanently delete ${user.name}? Their tasks will also be deleted. This cannot be undone.`
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    this.error = '';
+    this.notice = '';
+    this.updatingUserIds = new Set(this.updatingUserIds).add(user.id);
+
+    this.http.delete<void>(`${this.usersUrl}/${user.id}`).subscribe({
+      next: () => {
+        this.users = this.users.filter((item) => item.id !== user.id);
+        this.notice = `${user.name} and their tasks were deleted.`;
+        this.removeUpdatingUser(user.id);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.error = this.getErrorMessage(
+          error,
+          'Could not delete user. Please try again.'
+        );
+        this.removeUpdatingUser(user.id);
+      },
+    });
   }
 
   isUpdating(userId: number): boolean {

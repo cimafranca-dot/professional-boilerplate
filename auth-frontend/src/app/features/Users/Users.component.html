@@ -1,6 +1,9 @@
 <div class="users-shell">
   <header class="users-nav">
-    <a class="brand" routerLink="/users">User Management</a>
+    <a class="brand" routerLink="/dashboard" aria-label="Task Management admin console">
+      <span class="brand-mark" aria-hidden="true">✓</span>
+      <span>Task Management</span>
+    </a>
 
     <nav aria-label="Main navigation">
       <a routerLink="/dashboard" routerLinkActive="active">Overview</a>
@@ -10,7 +13,7 @@
 
     <div class="nav-account">
       @if (currentUser(); as user) {
-        <span>{{ user.name }} · Admin</span>
+        <span class="account-chip">{{ user.name }} · {{ user.role }}</span>
       }
       <button class="button button-muted" type="button" (click)="logout()">
         Logout
@@ -23,7 +26,10 @@
       <div class="panel-heading">
         <div>
           <h1 id="users-title">Directory &amp; Role Controls</h1>
-          <p>
+          <p class="directory-description">
+            Create accounts, manage roles, and control access to your workspace.
+          </p>
+          <p class="directory-counts">
             {{ users.length }} total · {{ activeAdminCount }} Admin
             · {{ disabledCount }} Disabled
           </p>
@@ -92,9 +98,12 @@
                 name="password"
                 type="password"
                 minlength="8"
+                maxlength="50"
+                pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,50}"
                 required
                 [(ngModel)]="password"
                 placeholder="At least 8 characters, including a number"
+                title="Use 8–50 characters, including at least one letter and one number."
               />
             </label>
             <label>
@@ -205,7 +214,10 @@
                     <span>{{ user.email }}</span>
                   </td>
                   <td>
-                    <span [class.inactive]="!user.isActive">
+                    <span
+                      [class.inactive]="!user.isActive"
+                      [class.unverified]="!user.isVerified"
+                    >
                       {{ user.isVerified ? 'Verified' : 'Unverified' }}
                       ·
                       {{ user.isActive ? 'Active' : 'Disabled' }}
@@ -228,16 +240,27 @@
                     @if (isCurrentUser(user)) {
                       <span class="protected-label">Protected</span>
                     } @else {
-                      <button
-                        class="button"
-                        [class.button-danger]="user.isActive"
-                        [class.button-muted]="!user.isActive"
-                        type="button"
-                        [disabled]="isUpdating(user.id)"
-                        (click)="toggleActive(user)"
-                      >
-                        {{ user.isActive ? 'Disable' : 'Enable' }}
-                      </button>
+                      <div class="user-actions">
+                        <button
+                          class="button"
+                          [class.button-danger]="user.isActive"
+                          [class.button-muted]="!user.isActive"
+                          type="button"
+                          [disabled]="isUpdating(user.id)"
+                          (click)="toggleActive(user)"
+                        >
+                          {{ user.isActive ? 'Disable' : 'Enable' }}
+                        </button>
+                        <button
+                          class="button button-danger"
+                          type="button"
+                          [disabled]="isUpdating(user.id)"
+                          [attr.aria-label]="'Permanently delete ' + user.name"
+                          (click)="deleteUser(user)"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     }
                   </td>
                 </tr>

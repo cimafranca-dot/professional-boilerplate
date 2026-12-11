@@ -15,6 +15,8 @@ export const userRoutes = Router();
 
 userRoutes.use(authMiddleware, adminMiddleware);
 
+userRoutes.get('/overview', asyncHandler(UserController.getAdminOverview));
+
 userRoutes.get(
     '/',
     validate(paginationQuerySchema, 'query'),

@@ -15,6 +15,13 @@ const getActorId = (req: Request): number => {
 };
 
 export class UserController {
+    static async getAdminOverview(_req: Request, res: Response) {
+        const overview = await UserService.getAdminOverview();
+
+        logger.info('Admin overview retrieved');
+        sendSuccess(res, overview);
+    }
+
     static async getAll(req: Request, res: Response) {
         const { page = 1, limit = 10, sort = 'createdAt', order = 'DESC' } = req.query;
         
