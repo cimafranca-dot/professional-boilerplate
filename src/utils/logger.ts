@@ -38,10 +38,10 @@ export const logger = winston.createLogger({
     exitOnError: false,
 });
 
-if (config.isDev) {
-    logger.add(new winston.transports.Console({
-        format: consoleFormat,
-    }));
+if (config.isDev || config.isProd) {
+  logger.add(new winston.transports.Console({
+    format: consoleFormat,
+  }));
 }
 
 export const createLogger = (context: string) => {
