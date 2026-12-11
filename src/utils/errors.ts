@@ -21,8 +21,9 @@ export class AppError extends Error {
 
 export class NotFoundError extends AppError {
     constructor(resource: string, id?: string | number) {
-        const message = id 
-            ? `${resource} with ID idnotfound`:`{resource} not found`;
+        const message = id !== undefined
+            ? `${resource} with ID ${id} not found`
+            : `${resource} not found`;
         super(message, 404, 'NOT_FOUND');
     }
 }

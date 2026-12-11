@@ -1,0 +1,314 @@
+<div class="page-bg">
+  <header class="top-nav">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">✓</div>
+      <strong>Task Management</strong>
+    </div>
+    <nav aria-label="Main navigation">
+      <a routerLink="/dashboard">Overview</a>
+      <a routerLink="/tasks" class="active">Tasks</a>
+      @if (currentUser()?.role === 'admin') {
+        <a routerLink="/users">User Management</a>
+      }
+    </nav>
+    <div class="nav-right">
+      @if (currentUser(); as user) {
+        <span class="user-chip">{{ user.name }} · {{ user.role }}</span>
+      }
+      <button class="btn-ghost" type="button" (click)="logout()">Logout</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero-card" aria-labelledby="tasks-title">
+      <div class="hero-top">
+        <div>
+          <h1 id="tasks-title">All Tasks</h1>
+          <p class="subtitle">Manage tasks, deadlines, and priorities.</p>
+          <div class="counts" aria-label="Task counts">
+            <span><b>{{ total }}</b> total</span>
+            <span class="dot"></span>
+            <span><b>{{ pendingCount }}</b> Pending</span>
+            <span class="dot"></span>
+            <span><b>{{ doneCount }}</b> Done</span>
+            <span class="dot"></span>
+            <span><b>{{ disabledCount }}</b> Disabled</span>
+          </div>
+        </div>
+        <div class="hero-actions">
+          <button
+            class="btn-primary"
+            type="button"
+            (click)="toggleForm()"
+          >
+            {{ showForm ? '✕ Close' : '+ New Task' }}
+          </button>
+          <button
+            class="btn-secondary"
+            type="button"
+            [disabled]="tasks.length === 0"
+            (click)="summarize()"
+          >
+            ✨ Quick Summary
+          </button>
+          <button
+            class="btn-secondary"
+            type="button"
+            [disabled]="loading"
+            (click)="loadTasks()"
+          >
+            ↻ Refresh
+          </button>
+        </div>
+      </div>
+
+      <div class="summary" *ngIf="summary" role="status">
+        <span class="summary-icon" aria-hidden="true">✨</span>
+        <span>{{ summary }}</span>
+      </div>
+      <div class="summary" *ngIf="notice" role="status">
+        <span class="summary-icon" aria-hidden="true">✓</span>
+        <span>{{ notice }}</span>
+      </div>
+
+      <form class="new-form" *ngIf="showForm" (ngSubmit)="createTask()">
+        <div class="form-row">
+          <input
+            [(ngModel)]="newTitle"
+            name="title"
+            placeholder="What needs to be done?"
+            aria-label="Task title"
+            maxlength="160"
+            required
+          />
+          <select
+            [(ngModel)]="newPriority"
+            name="priority"
+            aria-label="Task priority"
+          >
+            <option value="low">Low priority</option>
+            <option value="medium">Medium priority</option>
+            <option value="high">High priority</option>
+          </select>
+          <input
+            [(ngModel)]="newDueDate"
+            name="dueDate"
+            type="date"
+            aria-label="Due date"
+          />
+          <button class="btn-primary" type="submit" [disabled]="saving">
+            {{ saving ? 'Creating...' : 'Create Task' }}
+          </button>
+        </div>
+        <textarea
+          [(ngModel)]="newDescription"
+          name="description"
+          placeholder="Add details (optional)..."
+          aria-label="Task description"
+          rows="2"
+          maxlength="2000"
+        ></textarea>
+        <p class="error-box" *ngIf="formError" role="alert">{{ formError }}</p>
+      </form>
+
+      <div class="toolbar">
+        <label class="search-box">
+          <span aria-hidden="true">🔍</span>
+          <input
+            [(ngModel)]="searchTerm"
+            name="search"
+            aria-label="Search tasks"
+            placeholder="Search tasks..."
+          />
+          <button
+            *ngIf="searchTerm"
+            class="clear"
+            type="button"
+            aria-label="Clear search"
+            (click)="searchTerm = ''"
+          >
+            ✕
+          </button>
+        </label>
+
+        <div class="pills" aria-label="Filter by status">
+          <button
+            type="button"
+            [class.active]="statusFilter === 'all'"
+            [attr.aria-pressed]="statusFilter === 'all'"
+            (click)="statusFilter = 'all'"
+          >
+            All
+          </button>
+          <button
+            type="button"
+            [class.active]="statusFilter === 'pending'"
+            [attr.aria-pressed]="statusFilter === 'pending'"
+            (click)="statusFilter = 'pending'"
+          >
+            Pending
+          </button>
+          <button
+            type="button"
+            [class.active]="statusFilter === 'done'"
+            [attr.aria-pressed]="statusFilter === 'done'"
+            (click)="statusFilter = 'done'"
+          >
+            Done
+          </button>
+        </div>
+
+        <div class="selects">
+          <select
+            [(ngModel)]="priorityFilter"
+            name="priorityFilter"
+            aria-label="Filter by priority"
+          >
+            <option value="all">All Priorities</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+          <select
+            [(ngModel)]="userFilter"
+            name="userFilter"
+            aria-label="Filter by user"
+          >
+            <option value="all">All Users</option>
+            <option *ngFor="let user of users" [value]="user.id">
+              {{ user.name }}
+            </option>
+          </select>
+          <select
+            [(ngModel)]="stateFilter"
+            name="stateFilter"
+            aria-label="Filter by task state"
+          >
+            <option value="all">All States</option>
+            <option value="active">Active</option>
+            <option value="disabled">Disabled</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="error-box" *ngIf="error" role="alert">
+        <span>⚠️ {{ error }}</span>
+        <button class="btn-secondary" type="button" (click)="loadTasks()">
+          Retry
+        </button>
+      </div>
+
+      <div class="skeleton" *ngIf="loading" role="status" aria-label="Loading tasks">
+        <div class="sk"></div>
+        <div class="sk"></div>
+        <div class="sk"></div>
+      </div>
+
+      <div
+        class="empty"
+        *ngIf="!loading && !error && filteredTasks.length === 0"
+      >
+        <div class="empty-icon" aria-hidden="true">📋</div>
+        <h3>{{ tasks.length === 0 ? 'No tasks yet' : 'No tasks match your filters' }}</h3>
+        <p>
+          {{
+            tasks.length === 0
+              ? 'Create your first task to get started.'
+              : 'Try clearing search or changing a filter.'
+          }}
+        </p>
+        <button
+          *ngIf="tasks.length === 0"
+          class="btn-primary"
+          type="button"
+          (click)="showForm = true"
+        >
+          + Create First Task
+        </button>
+        <button
+          *ngIf="tasks.length > 0"
+          class="btn-secondary"
+          type="button"
+          (click)="searchTerm = ''; statusFilter = 'all'; priorityFilter = 'all'; userFilter = 'all'; stateFilter = 'all'"
+        >
+          Clear Filters
+        </button>
+      </div>
+
+      <div class="task-grid" *ngIf="!loading && filteredTasks.length > 0">
+        <article
+          class="task-card"
+          *ngFor="let task of filteredTasks"
+          [class.is-done]="task.status === 'done'"
+          [class.is-disabled]="!task.isActive"
+        >
+          <div class="task-head">
+            <label class="check">
+              <input
+                type="checkbox"
+                [checked]="task.status === 'done'"
+                [disabled]="!task.isActive || isUpdating(task.id)"
+                [attr.aria-label]="'Mark ' + task.title + ' done'"
+                (change)="toggleStatus(task)"
+              />
+              <span class="checkmark"></span>
+            </label>
+            <div class="task-main">
+              <h3>{{ task.title }}</h3>
+              <p *ngIf="task.description">{{ task.description }}</p>
+            </div>
+            <span
+              class="priority"
+              [class.low]="task.priority === 'low'"
+              [class.medium]="task.priority === 'medium'"
+              [class.high]="task.priority === 'high'"
+            >
+              {{ task.priority }}
+            </span>
+          </div>
+          <div class="task-foot">
+            <span
+              class="status"
+              [class.pending]="task.status === 'pending'"
+              [class.done]="task.status === 'done'"
+            >
+              {{ task.status === 'done' ? '✓ Done' : '○ Pending' }}
+            </span>
+            <span class="status disabled" *ngIf="!task.isActive">
+              ⊘ Disabled
+            </span>
+            <span class="owner">👤 {{ task.user.name }}</span>
+            <span class="due-date" *ngIf="task.dueDate">
+              Due {{ task.dueDate | date: 'mediumDate' }}
+            </span>
+            <span class="spacer"></span>
+            <button
+              class="link-btn"
+              type="button"
+              [disabled]="!task.isActive || isUpdating(task.id)"
+              (click)="toggleStatus(task)"
+            >
+              {{ task.status === 'done' ? 'Mark Pending' : 'Mark Done' }}
+            </button>
+            <button
+              class="link-btn"
+              type="button"
+              [disabled]="isUpdating(task.id)"
+              (click)="toggleTaskState(task)"
+            >
+              {{ task.isActive ? 'Disable' : 'Restore' }}
+            </button>
+            <button
+              class="link-btn danger"
+              type="button"
+              [disabled]="isUpdating(task.id)"
+              (click)="deleteTask(task)"
+            >
+              Delete
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+</div>

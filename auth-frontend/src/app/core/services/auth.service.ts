@@ -6,12 +6,17 @@ import { environment } from '../../../environments/environment';
 
 
 // Interfaces matching backend DTOs
+export type UserRole = 'admin' | 'user';
+
 export interface User {
    id: number;
    name: string;
    email: string;
    isActive: boolean;
+   isVerified: boolean;
+   role: UserRole;
    createdAt: string;
+   age?: number | null;
 }
 
 
@@ -167,6 +172,15 @@ export class AuthService {
    getCurrentUser(): Observable<User> {
        return this.http.get<ApiResponse<User>>(`${this.apiUrl}/auth/me`).pipe(
            map(response => response.data!)
+       );
+   }
+
+   refreshCurrentUser(): Observable<User> {
+       return this.getCurrentUser().pipe(
+           tap(user => {
+               this.currentUserSignal.set(user);
+               localStorage.setItem('current_user', JSON.stringify(user));
+           })
        );
    }
 

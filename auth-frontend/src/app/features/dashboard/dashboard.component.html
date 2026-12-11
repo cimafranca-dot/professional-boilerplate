@@ -2,6 +2,14 @@
   <header class="dashboard-header">
     <h1>Dashboard</h1>
 
+    <nav class="dashboard-nav" aria-label="Main navigation">
+      <a routerLink="/dashboard" routerLinkActive="active">Overview</a>
+      <a routerLink="/tasks" routerLinkActive="active">Tasks</a>
+      @if (currentUser()?.role === 'admin') {
+        <a routerLink="/users" routerLinkActive="active">User Management</a>
+      }
+    </nav>
+
     @if (currentUser(); as user) {
       <div class="user-info">
         <span>Welcome, {{ user.name }}!</span>

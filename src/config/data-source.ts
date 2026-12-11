@@ -1,6 +1,7 @@
 import { DataSource } from 'typeorm';
 import { config } from './env';
 import { User } from '../entities/user';
+import { Task } from '../entities/task';
 import path from 'path';
 
 export const AppDataSource = new DataSource({
@@ -12,7 +13,7 @@ export const AppDataSource = new DataSource({
     database: config.db.database,
     // SSL for cloud databases (only when DB_SSL=true)
     ssl: config.db.ssl ? { rejectUnauthorized: false } : undefined,
-    entities: [User],
+    entities: [User, Task],
     synchronize: false,
     migrations: [path.join(__dirname, '../migrations/*.{ts,js}')],
     logging: config.isDev ? ['error', 'warn', 'info'] : ['error'],

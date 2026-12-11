@@ -2,8 +2,17 @@ import { Request, Response } from 'express';
 import { UserService } from '../services/userService';
 import { sendSuccess, sendCreated, sendNoContent, sendPaginated, createPaginationMeta } from '../utils/response';
 import { createLogger } from '../utils/logger';
+import { UnauthorizedError } from '../utils/errors';
 
 const logger = createLogger('UserController');
+
+const getActorId = (req: Request): number => {
+    if (!req.user) {
+        throw new UnauthorizedError();
+    }
+
+    return req.user.userId;
+};
 
 export class UserController {
     static async getAll(req: Request, res: Response) {
@@ -39,7 +48,7 @@ export class UserController {
 
     static async update(req: Request, res: Response) {
         const id = Number(req.params.id);
-        const user = await UserService.update(id, req.body);
+        const user = await UserService.update(id, req.body, getActorId(req));
         
         logger.info('User updated', { userId: id });
         sendSuccess(res, user, 'User updated successfully');
@@ -47,7 +56,7 @@ export class UserController {
 
     static async delete(req: Request, res: Response) {
         const id = Number(req.params.id);
-        await UserService.delete(id);
+        await UserService.delete(id, getActorId(req));
         
         logger.info('User deleted', { userId: id });
         sendNoContent(res);

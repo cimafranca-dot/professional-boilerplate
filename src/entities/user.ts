@@ -7,6 +7,8 @@ import {
   Index
 } from 'typeorm';
 
+export type UserRole = 'admin' | 'user';
+
 @Entity('users')
 @Index(['email'], { unique: true })
 @Index(['verificationToken'], { unique: true })
@@ -26,6 +28,9 @@ export class User {
 
   @Column({ type: 'boolean', default: true })
   isActive!: boolean;
+
+  @Column({ type: 'enum', enum: ['admin', 'user'], default: 'user' })
+  role!: UserRole;
 
   // === EMAIL VERIFICATION FIELDS ===
 

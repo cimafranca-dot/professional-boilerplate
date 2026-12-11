@@ -25,6 +25,10 @@ interface AuthResponse {
         id: number;
         email: string;
         name: string;
+        role: 'admin' | 'user';
+        isActive: boolean;
+        isVerified: boolean;
+        createdAt: Date;
     };
 }
 
@@ -44,6 +48,8 @@ export class AuthService {
                 email: true,
                 password: true,
                 isActive: true,
+                isVerified: true,
+                role: true,
                 age: true,
                 createdAt: true,
                 updatedAt: true,
@@ -93,6 +99,10 @@ export class AuthService {
                 id: user.id,
                 email: user.email,
                 name: user.name,
+                role: user.role,
+                isActive: user.isActive,
+                isVerified: user.isVerified,
+                createdAt: user.createdAt,
             },
         };
     }
@@ -130,6 +140,8 @@ export class AuthService {
                 name: true,
                 email: true,
                 isActive: true,
+                role: true,
+                isVerified: true,
                 age: true,
                 createdAt: true,
                 updatedAt: true,

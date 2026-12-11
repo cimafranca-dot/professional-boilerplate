@@ -8,8 +8,12 @@ import {
     paginationQuerySchema 
 } from '../dto/user.dto';
 import { asyncHandler } from '../utils/asyncHandler';
+import { authMiddleware } from '../middleware/auth';
+import { adminMiddleware } from '../middleware/admin';
 
 export const userRoutes = Router();
+
+userRoutes.use(authMiddleware, adminMiddleware);
 
 userRoutes.get(
     '/',

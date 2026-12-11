@@ -152,7 +152,7 @@ body {
 
 .dashboard {
   min-height: 100vh;
-  background: #f7fafc;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 
 .dashboard-header {
@@ -161,12 +161,33 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .dashboard-header h1 {
   font-size: 24px;
   color: #2d3748;
+}
+
+.dashboard-nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.dashboard-nav a {
+  padding: 8px 0;
+  color: #4a5568;
+  border-bottom: 2px solid transparent;
+  text-decoration: none;
+}
+
+.dashboard-nav a:hover,
+.dashboard-nav a.active {
+  color: #667eea;
+  border-bottom-color: #667eea;
 }
 
 .user-info {

@@ -1,0 +1,251 @@
+<div class="users-shell">
+  <header class="users-nav">
+    <a class="brand" routerLink="/users">User Management</a>
+
+    <nav aria-label="Main navigation">
+      <a routerLink="/dashboard" routerLinkActive="active">Overview</a>
+      <a routerLink="/tasks" routerLinkActive="active">Tasks</a>
+      <a routerLink="/users" routerLinkActive="active">User Management</a>
+    </nav>
+
+    <div class="nav-account">
+      @if (currentUser(); as user) {
+        <span>{{ user.name }} · Admin</span>
+      }
+      <button class="button button-muted" type="button" (click)="logout()">
+        Logout
+      </button>
+    </div>
+  </header>
+
+  <main class="users-page">
+    <section class="users-panel" aria-labelledby="users-title">
+      <div class="panel-heading">
+        <div>
+          <h1 id="users-title">Directory &amp; Role Controls</h1>
+          <p>
+            {{ users.length }} total · {{ activeAdminCount }} Admin
+            · {{ disabledCount }} Disabled
+          </p>
+        </div>
+        <div class="heading-actions">
+          <button
+            class="button button-primary"
+            type="button"
+            (click)="toggleForm()"
+          >
+            {{ showForm ? 'Cancel' : 'Add User' }}
+          </button>
+          <button
+            class="button button-muted"
+            type="button"
+            [disabled]="loading"
+            (click)="loadUsers()"
+          >
+            Refresh List
+          </button>
+        </div>
+      </div>
+
+      @if (notice) {
+        <p class="notice-box" role="status">{{ notice }}</p>
+      }
+
+      @if (error) {
+        <div class="error-box" role="alert">
+          <span>{{ error }}</span>
+          <button class="text-button" type="button" (click)="loadUsers()">
+            Retry
+          </button>
+        </div>
+      }
+
+      @if (showForm) {
+        <form class="new-user-form" (ngSubmit)="createUser()">
+          <h2>Add User</h2>
+          <div class="form-grid">
+            <label>
+              Name
+              <input
+                name="name"
+                type="text"
+                minlength="2"
+                maxlength="100"
+                required
+                [(ngModel)]="name"
+                placeholder="Full name"
+              />
+            </label>
+            <label>
+              Email
+              <input
+                name="email"
+                type="email"
+                required
+                [(ngModel)]="email"
+                placeholder="name@example.com"
+              />
+            </label>
+            <label>
+              Temporary password
+              <input
+                name="password"
+                type="password"
+                minlength="8"
+                required
+                [(ngModel)]="password"
+                placeholder="At least 8 characters, including a number"
+              />
+            </label>
+            <label>
+              Role
+              <select name="role" [(ngModel)]="role">
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+              </select>
+            </label>
+          </div>
+
+          @if (formError) {
+            <p class="form-error" role="alert">{{ formError }}</p>
+          }
+
+          <div class="form-actions">
+            <button
+              class="button button-muted"
+              type="button"
+              [disabled]="saving"
+              (click)="toggleForm()"
+            >
+              Cancel
+            </button>
+            <button class="button button-primary" type="submit" [disabled]="saving">
+              {{ saving ? 'Adding...' : 'Create User' }}
+            </button>
+          </div>
+        </form>
+      }
+
+      <div class="users-toolbar">
+        <input
+          class="search-input"
+          type="search"
+          name="userSearch"
+          aria-label="Search users by name or email"
+          [(ngModel)]="query"
+          placeholder="Search by name or email..."
+        />
+
+        <div class="user-filters" aria-label="Filter users">
+          <button
+            type="button"
+            [class.selected]="filter === 'all'"
+            [attr.aria-pressed]="filter === 'all'"
+            (click)="filter = 'all'"
+          >
+            All
+          </button>
+          <button
+            type="button"
+            [class.selected]="filter === 'admin'"
+            [attr.aria-pressed]="filter === 'admin'"
+            (click)="filter = 'admin'"
+          >
+            Admins
+          </button>
+          <button
+            type="button"
+            [class.selected]="filter === 'user'"
+            [attr.aria-pressed]="filter === 'user'"
+            (click)="filter = 'user'"
+          >
+            Users
+          </button>
+          <button
+            type="button"
+            [class.selected]="filter === 'disabled'"
+            [attr.aria-pressed]="filter === 'disabled'"
+            (click)="filter = 'disabled'"
+          >
+            Disabled
+          </button>
+        </div>
+      </div>
+
+      @if (loading) {
+        <div class="empty-state" role="status">Loading users...</div>
+      } @else if (filteredUsers.length === 0) {
+        <div class="empty-state">
+          {{ users.length === 0 ? 'No users found.' : 'No users match these filters.' }}
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">User</th>
+                <th scope="col">Status</th>
+                <th scope="col">Role</th>
+                <th scope="col">Joined</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (user of filteredUsers; track user.id) {
+                <tr>
+                  <td>#{{ user.id }}</td>
+                  <td class="user-details">
+                    <strong>
+                      {{ user.name }}
+                      @if (isCurrentUser(user)) {
+                        <span class="you-label">(You)</span>
+                      }
+                    </strong>
+                    <span>{{ user.email }}</span>
+                  </td>
+                  <td>
+                    <span [class.inactive]="!user.isActive">
+                      {{ user.isVerified ? 'Verified' : 'Unverified' }}
+                      ·
+                      {{ user.isActive ? 'Active' : 'Disabled' }}
+                    </span>
+                  </td>
+                  <td>
+                    <select
+                      [ngModel]="user.role"
+                      [name]="'role-' + user.id"
+                      [attr.aria-label]="'Role for ' + user.name"
+                      [disabled]="isUpdating(user.id) || isCurrentUser(user)"
+                      (ngModelChange)="changeRole(user, $event)"
+                    >
+                      <option value="user">User</option>
+                      <option value="admin">Admin</option>
+                    </select>
+                  </td>
+                  <td>{{ user.createdAt | date: 'mediumDate' }}</td>
+                  <td>
+                    @if (isCurrentUser(user)) {
+                      <span class="protected-label">Protected</span>
+                    } @else {
+                      <button
+                        class="button"
+                        [class.button-danger]="user.isActive"
+                        [class.button-muted]="!user.isActive"
+                        type="button"
+                        [disabled]="isUpdating(user.id)"
+                        (click)="toggleActive(user)"
+                      >
+                        {{ user.isActive ? 'Disable' : 'Enable' }}
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </main>
+</div>

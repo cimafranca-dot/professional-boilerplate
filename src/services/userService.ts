@@ -1,6 +1,6 @@
 import { AppDataSource } from '../config/data-source';
 import { User } from '../entities/user';
-import { NotFoundError, ConflictError } from '../utils/errors';
+import { NotFoundError, ConflictError, ForbiddenError } from '../utils/errors';
 import bcrypt from 'bcrypt';
 import { createLogger } from '../utils/logger';
 
@@ -20,7 +20,17 @@ export class UserService {
         const skip = (page - 1) * limit;
         
         return userRepository.findAndCount({
-            select: {'id': true, 'name': true, 'email': true, 'isActive': true, 'age': true, 'createdAt': true, 'updatedAt': true},
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                isActive: true,
+                isVerified: true,
+                role: true,
+                age: true,
+                createdAt: true,
+                updatedAt: true,
+            },
             order: { [sort]: order },
             skip,
             take: limit,
@@ -30,7 +40,17 @@ export class UserService {
     static async findById(id: number): Promise<User> {
         const user = await userRepository.findOne({
             where: { id },
-            select: {'id': true, 'name': true, 'email': true, 'isActive': true, 'age': true, 'createdAt': true, 'updatedAt': true},
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                isActive: true,
+                isVerified: true,
+                role: true,
+                age: true,
+                createdAt: true,
+                updatedAt: true,
+            },
         });
         
         if (!user) {
@@ -44,7 +64,8 @@ export class UserService {
         name: string; 
         email: string; 
         password: string; 
-        age?: number 
+        age?: number;
+        role?: 'admin' | 'user';
     }): Promise<User> {
         const existing = await userRepository.findOne({ 
             where: { email: data.email } 
@@ -59,6 +80,8 @@ export class UserService {
         const user = userRepository.create({
             ...data,
             password: hashedPassword,
+            role: data.role ?? 'user',
+            isVerified: true,
         });
         
         const savedUser = await userRepository.save(user);
@@ -67,11 +90,33 @@ export class UserService {
         return savedUser;
     }
 
-    static async update(id: number, data: Partial<User>): Promise<User> {
+    static async update(
+        id: number,
+        data: Partial<User>,
+        actorId: number
+    ): Promise<User> {
         const user = await userRepository.findOne({ where: { id } });
         
         if (!user) {
             throw new NotFoundError('User', id);
+        }
+
+        if (
+            id === actorId &&
+            (data.isActive === false || (data.role && data.role !== user.role))
+        ) {
+            throw new ForbiddenError('You cannot disable or change your own role');
+        }
+
+        const removesActiveAdmin =
+            user.role === 'admin' &&
+            user.isActive &&
+            (data.isActive === false || data.role === 'user');
+        if (
+            removesActiveAdmin &&
+            (await userRepository.count({ where: { role: 'admin', isActive: true } })) <= 1
+        ) {
+            throw new ForbiddenError('At least one active administrator must remain');
         }
         
         if (data.email && data.email !== user.email) {
@@ -89,11 +134,23 @@ export class UserService {
         return userRepository.save(user);
     }
 
-    static async delete(id: number): Promise<void> {
+    static async delete(id: number, actorId: number): Promise<void> {
         const user = await userRepository.findOne({ where: { id } });
         
         if (!user) {
             throw new NotFoundError('User', id);
+        }
+
+        if (id === actorId) {
+            throw new ForbiddenError('You cannot delete your own account');
+        }
+
+        if (
+            user.role === 'admin' &&
+            user.isActive &&
+            (await userRepository.count({ where: { role: 'admin', isActive: true } })) <= 1
+        ) {
+            throw new ForbiddenError('At least one active administrator must remain');
         }
         
         await userRepository.remove(user);
