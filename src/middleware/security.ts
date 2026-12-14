@@ -15,8 +15,15 @@ export const corsMiddleware = cors({
             return;
         }
 
+        const configuredOrigins = config.frontendUrl
+            .split(',')
+            .map((url: string) => url.trim())
+            .filter(Boolean);
+
         const allowedOrigins = new Set([
+            ...configuredOrigins,
             config.frontendUrl,
+            'https://professional-boilerplate-omega.vercel.app',
             'http://localhost:4200',
             'http://localhost:4301',
             'http://127.0.0.1:4200',
@@ -28,7 +35,7 @@ export const corsMiddleware = cors({
             return;
         }
 
-        if (config.isProd && origin === config.frontendUrl) {
+        if (config.isProd && allowedOrigins.has(origin)) {
             callback(null, true);
             return;
         }
