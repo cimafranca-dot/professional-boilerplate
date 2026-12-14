@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
@@ -26,10 +26,27 @@ interface Task {
   };
 }
 
+interface TaskUpdateChanges {
+  status?: TaskStatus;
+  isActive?: boolean;
+  assignedUserId?: number;
+}
+
 interface ApiResponse<T> {
   success: boolean;
   data: T;
   message?: string;
+}
+
+interface AssignableUser {
+  id: number;
+  name: string;
+  email: string;
+  isActive: boolean;
+}
+
+interface PaginatedUsersResponse extends ApiResponse<AssignableUser[]> {
+  meta: unknown;
 }
 
 @Component({
@@ -41,13 +58,14 @@ interface ApiResponse<T> {
 })
 export class TasksComponent implements OnInit {
   private readonly http = inject(HttpClient);
-  private readonly cdr = inject(ChangeDetectorRef);
   private readonly authService = inject(AuthService);
   private readonly tasksUrl = `${environment.apiUrl}/tasks`;
+  private readonly usersUrl = `${environment.apiUrl}/users`;
 
   readonly currentUser = this.authService.currentUser;
 
   tasks: Task[] = [];
+  availableUsers: AssignableUser[] = [];
   loading = false;
   saving = false;
   error = '';
@@ -64,12 +82,26 @@ export class TasksComponent implements OnInit {
   newDescription = '';
   newPriority: TaskPriority = 'medium';
   newDueDate = '';
+  newAssignedUserId: number | 'own' = 'own';
   formError = '';
 
   private updatingTaskIds = new Set<number>();
 
   ngOnInit(): void {
     this.loadTasks();
+    if (this.currentUser()?.role === 'admin') {
+      this.loadAssignableUsers();
+    }
+  }
+
+  loadAssignableUsers(): void {
+    this.http
+      .get<PaginatedUsersResponse>(`${this.usersUrl}?limit=100`)
+      .subscribe({
+        next: (response) => {
+          this.availableUsers = response.data.filter((user) => user.isActive);
+        },
+      });
   }
 
   get filteredTasks(): Task[] {
@@ -140,7 +172,6 @@ export class TasksComponent implements OnInit {
       next: (response) => {
         this.tasks = response.data;
         this.loading = false;
-        this.cdr.markForCheck();
       },
       error: (error: HttpErrorResponse) => {
         this.error = this.getErrorMessage(
@@ -148,7 +179,6 @@ export class TasksComponent implements OnInit {
           'Could not load tasks. Please try again.'
         );
         this.loading = false;
-        this.cdr.markForCheck();
       },
     });
   }
@@ -179,6 +209,9 @@ export class TasksComponent implements OnInit {
         description: this.newDescription.trim(),
         priority: this.newPriority,
         dueDate: this.newDueDate || null,
+        ...(this.newAssignedUserId !== 'own'
+          ? { assignedUserId: Number(this.newAssignedUserId) }
+          : {}),
       })
       .subscribe({
         next: (response) => {
@@ -212,6 +245,17 @@ export class TasksComponent implements OnInit {
       task,
       { isActive: !task.isActive },
       task.isActive ? 'Task disabled.' : 'Task restored.'
+    );
+  }
+
+  reassignTask(task: Task, assignedUserId: number): void {
+    if (!assignedUserId || assignedUserId === task.user.id) {
+      return;
+    }
+    this.updateTask(
+      task,
+      { assignedUserId },
+      'Task assigned successfully.'
     );
   }
 
@@ -269,7 +313,7 @@ export class TasksComponent implements OnInit {
 
   private updateTask(
     task: Task,
-    changes: Partial<Pick<Task, 'status' | 'isActive'>>,
+    changes: TaskUpdateChanges,
     successMessage: string
   ): void {
     this.error = '';
@@ -307,6 +351,7 @@ export class TasksComponent implements OnInit {
     this.newDescription = '';
     this.newPriority = 'medium';
     this.newDueDate = '';
+    this.newAssignedUserId = 'own';
     this.formError = '';
   }
 

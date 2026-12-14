@@ -142,6 +142,18 @@
             type="date"
             aria-label="Due date"
           />
+          @if (currentUser()?.role === 'admin') {
+            <select
+              [(ngModel)]="newAssignedUserId"
+              name="assignedUserId"
+              aria-label="Assign task to user"
+            >
+              <option [ngValue]="'own'">Assign to me</option>
+              @for (user of availableUsers; track user.id) {
+                <option [ngValue]="user.id">{{ user.name }}</option>
+              }
+            </select>
+          }
           <button class="btn-primary" type="submit" [disabled]="saving">
             {{ saving ? 'Creating...' : 'Create Task' }}
           </button>
@@ -357,6 +369,22 @@
               Due {{ task.dueDate | date: 'mediumDate' }}
             </span>
             <span class="spacer"></span>
+            @if (currentUser()?.role === 'admin') {
+              <label class="reassign-control">
+                <span>Assign to</span>
+                <select
+                  [ngModel]="task.user.id"
+                  [name]="'assigned-user-' + task.id"
+                  [attr.aria-label]="'Assign ' + task.title + ' to user'"
+                  [disabled]="isUpdating(task.id)"
+                  (ngModelChange)="reassignTask(task, $event)"
+                >
+                  @for (user of availableUsers; track user.id) {
+                    <option [ngValue]="user.id">{{ user.name }}</option>
+                  }
+                </select>
+              </label>
+            }
             <button
               class="link-btn"
               type="button"

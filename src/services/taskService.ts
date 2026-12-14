@@ -1,13 +1,14 @@
 import { AppDataSource } from '../config/data-source';
 import { Task } from '../entities/task';
 import { User } from '../entities/user';
-import { NotFoundError } from '../utils/errors';
+import { ForbiddenError, NotFoundError } from '../utils/errors';
 
 type CreateTaskInput = {
     title: string;
     description?: string;
     priority?: 'low' | 'medium' | 'high';
     dueDate?: Date | null;
+    assignedUserId?: number;
 };
 
 type UpdateTaskInput = Partial<CreateTaskInput> & {
@@ -20,6 +21,18 @@ const userRepository = AppDataSource.getRepository(User);
 
 export class TaskService {
     static async findAll(userId: number): Promise<Task[]> {
+        const actor = await userRepository.findOneBy({ id: userId });
+        if (!actor) {
+            throw new NotFoundError('User', userId);
+        }
+
+        if (actor.role === 'admin') {
+            return taskRepository.find({
+                relations: { user: true },
+                order: { createdAt: 'DESC' },
+            });
+        }
+
         return taskRepository.find({
             where: { user: { id: userId } },
             relations: { user: true },
@@ -28,16 +41,33 @@ export class TaskService {
     }
 
     static async create(userId: number, input: CreateTaskInput): Promise<Task> {
-        const user = await userRepository.findOneBy({ id: userId });
-        if (!user) {
+        const actor = await userRepository.findOneBy({ id: userId });
+        if (!actor) {
             throw new NotFoundError('User', userId);
         }
 
+        let assignedUser = actor;
+        if (input.assignedUserId) {
+            if (actor.role !== 'admin') {
+                throw new ForbiddenError('Only administrators can assign tasks');
+            }
+
+            const requestedUser = await userRepository.findOneBy({
+                id: input.assignedUserId,
+                isActive: true,
+            });
+            if (!requestedUser) {
+                throw new NotFoundError('User', input.assignedUserId);
+            }
+            assignedUser = requestedUser;
+        }
+
+        const { assignedUserId: _assignedUserId, ...taskInput } = input;
         const task = taskRepository.create({
-            ...input,
-            description: input.description || null,
-            dueDate: input.dueDate || null,
-            user,
+            ...taskInput,
+            description: taskInput.description || null,
+            dueDate: taskInput.dueDate || null,
+            user: assignedUser,
         });
 
         return taskRepository.save(task);
@@ -48,8 +78,15 @@ export class TaskService {
         taskId: number,
         input: UpdateTaskInput
     ): Promise<Task> {
+        const actor = await userRepository.findOneBy({ id: userId });
+        if (!actor) {
+            throw new NotFoundError('User', userId);
+        }
+
         const task = await taskRepository.findOne({
-            where: { id: taskId, user: { id: userId } },
+            where: actor.role === 'admin'
+                ? { id: taskId }
+                : { id: taskId, user: { id: userId } },
             relations: { user: true },
         });
 
@@ -57,13 +94,36 @@ export class TaskService {
             throw new NotFoundError('Task', taskId);
         }
 
-        Object.assign(task, input);
+        const { assignedUserId, ...taskInput } = input;
+        Object.assign(task, taskInput);
+
+        if (assignedUserId) {
+            if (actor.role !== 'admin') {
+                throw new ForbiddenError('Only administrators can reassign tasks');
+            }
+            const assignedUser = await userRepository.findOneBy({
+                id: assignedUserId,
+                isActive: true,
+            });
+            if (!assignedUser) {
+                throw new NotFoundError('User', assignedUserId);
+            }
+            task.user = assignedUser;
+        }
+
         return taskRepository.save(task);
     }
 
     static async delete(userId: number, taskId: number): Promise<void> {
+        const actor = await userRepository.findOneBy({ id: userId });
+        if (!actor) {
+            throw new NotFoundError('User', userId);
+        }
+
         const task = await taskRepository.findOne({
-            where: { id: taskId, user: { id: userId } },
+            where: actor.role === 'admin'
+                ? { id: taskId }
+                : { id: taskId, user: { id: userId } },
         });
 
         if (!task) {

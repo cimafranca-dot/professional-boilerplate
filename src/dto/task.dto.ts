@@ -5,6 +5,7 @@ export const createTaskSchema = Joi.object({
     description: Joi.string().max(2000).allow('').optional(),
     priority: Joi.string().valid('low', 'medium', 'high').default('medium'),
     dueDate: Joi.date().iso().allow(null).optional(),
+    assignedUserId: Joi.number().integer().positive().optional(),
 });
 
 export const updateTaskSchema = Joi.object({
@@ -14,4 +15,5 @@ export const updateTaskSchema = Joi.object({
     priority: Joi.string().valid('low', 'medium', 'high'),
     dueDate: Joi.date().iso().allow(null),
     isActive: Joi.boolean(),
+    assignedUserId: Joi.number().integer().positive().optional(),
 }).min(1);

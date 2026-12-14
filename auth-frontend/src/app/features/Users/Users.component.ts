@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService, User, UserRole } from '../../core/services/auth.service';
@@ -32,7 +32,6 @@ interface PaginatedUsersResponse extends ApiResponse<User[]> {
 })
 export class UsersComponent implements OnInit {
   private readonly http = inject(HttpClient);
-  private readonly cdr = inject(ChangeDetectorRef);
   private readonly authService = inject(AuthService);
   private readonly usersUrl = `${environment.apiUrl}/users`;
 
@@ -96,7 +95,6 @@ export class UsersComponent implements OnInit {
         next: (response) => {
           this.users = response.data;
           this.loading = false;
-          this.cdr.markForCheck();
         },
         error: (error: HttpErrorResponse) => {
           this.error = this.getErrorMessage(
@@ -104,7 +102,6 @@ export class UsersComponent implements OnInit {
             'Could not load users. Please try again.'
           );
           this.loading = false;
-          this.cdr.markForCheck();
         },
       });
   }

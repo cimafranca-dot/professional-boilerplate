@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
@@ -37,7 +37,6 @@ interface ApiResponse<T> {
 export class DashboardComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly http = inject(HttpClient);
-  private readonly cdr = inject(ChangeDetectorRef);
   private readonly adminOverviewUrl = `${environment.apiUrl}/users/overview`;
   private readonly tasksUrl = `${environment.apiUrl}/tasks`;
 
@@ -81,7 +80,6 @@ export class DashboardComponent implements OnInit {
           (task) => task.isActive && task.status === 'done'
         ).length;
         this.disabledTasks = tasks.filter((task) => !task.isActive).length;
-        this.cdr.detectChanges();
       },
     });
   }
@@ -94,7 +92,6 @@ export class DashboardComponent implements OnInit {
       next: (response) => {
         this.adminOverview = response.data;
         this.adminOverviewLoading = false;
-        this.cdr.detectChanges();
       },
       error: (error: HttpErrorResponse) => {
         this.adminOverviewError =
@@ -102,7 +99,6 @@ export class DashboardComponent implements OnInit {
           error.error?.message ||
           'Could not load admin overview. Please try again.';
         this.adminOverviewLoading = false;
-        this.cdr.detectChanges();
       },
     });
   }
