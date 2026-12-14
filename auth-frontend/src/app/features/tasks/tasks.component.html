@@ -1,30 +1,56 @@
 <div class="page-bg">
-  <header class="top-nav">
-    <div class="brand">
-      <div class="logo" aria-hidden="true">✓</div>
-      <strong>Task Management</strong>
-    </div>
-    <nav aria-label="Main navigation">
-      <a routerLink="/dashboard">Overview</a>
-      <a routerLink="/tasks" class="active">Tasks</a>
-      @if (currentUser()?.role === 'admin') {
-        <a routerLink="/users">User Management</a>
-      }
-    </nav>
-    <div class="nav-right">
+  @if (currentUser()?.role === 'admin') {
+    <aside class="admin-sidebar tasks-sidebar">
+      <a class="sidebar-brand" routerLink="/dashboard" aria-label="AdminPanel home">
+        <span class="sidebar-mark">A</span>
+        <span><strong>AdminPanel</strong><small>Management System</small></span>
+      </a>
+      <p class="sidebar-label">MAIN MENU</p>
+      <nav class="sidebar-nav" aria-label="Admin navigation">
+        <a routerLink="/dashboard"><span aria-hidden="true">▦</span> Overview</a>
+        <a class="active" routerLink="/tasks" routerLinkActive="active"><span aria-hidden="true">✓</span> Task Management</a>
+        <a routerLink="/users"><span aria-hidden="true">♙</span> User Management</a>
+      </nav>
       @if (currentUser(); as user) {
-        <span class="user-chip">{{ user.name }} · {{ user.role }}</span>
+        <div class="sidebar-account">
+          <div class="sidebar-avatar">{{ user.name.charAt(0) | uppercase }}</div>
+          <div><strong>{{ user.name }}</strong><span>Administrator</span></div>
+          <button type="button" (click)="logout()">↪ Logout</button>
+        </div>
       }
-      <button class="btn-ghost" type="button" (click)="logout()">Logout</button>
-    </div>
-  </header>
+    </aside>
+  } @else {
+    <header class="top-nav user-tasks-top-nav">
+      <h1>Task Management</h1>
+      <nav aria-label="Main navigation">
+        <a routerLink="/dashboard">Overview</a>
+        <a class="active" routerLink="/tasks" routerLinkActive="active">Tasks</a>
+      </nav>
+      @if (currentUser(); as user) {
+        <div class="nav-right">
+          <span class="user-chip">{{ user.name }} · User</span>
+          <button class="btn-ghost" type="button" (click)="logout()">Logout</button>
+        </div>
+      }
+    </header>
+  }
 
-  <main class="wrap">
+  @if (currentUser()?.role === 'admin') {
+    @if (currentUser(); as user) {
+    <header class="tasks-topbar">
+      <div><p>Pages / {{ user.role === 'admin' ? 'Admin' : 'Tasks' }}</p><h1>Task Management</h1></div>
+      <div class="tasks-top-actions"><span class="role-pill">{{ user.role === 'admin' ? '● ADMIN' : '● USER' }}</span><span class="top-avatar">{{ user.name.charAt(0) | uppercase }}</span></div>
+    </header>
+    }
+  }
+
+  <main class="wrap tasks-main">
     <section class="hero-card" aria-labelledby="tasks-title">
       <div class="hero-top">
         <div>
-          <h1 id="tasks-title">All Tasks</h1>
-          <p class="subtitle">Manage tasks, deadlines, and priorities.</p>
+          <h1 id="tasks-title">{{ currentUser()?.role === 'admin' ? 'All Tasks' : 'My Tasks' }}</h1>
+          <p class="subtitle">{{ currentUser()?.role === 'admin' ? 'Manage tasks, deadlines, and priorities.' : '' }}</p>
+          @if (currentUser()?.role === 'admin') {
           <div class="counts" aria-label="Task counts">
             <span><b>{{ total }}</b> total</span>
             <span class="dot"></span>
@@ -34,6 +60,17 @@
             <span class="dot"></span>
             <span><b>{{ disabledCount }}</b> Disabled</span>
           </div>
+          } @else {
+          <div class="counts" aria-label="Task counts">
+            <span><b>{{ total }}</b> total</span>
+            <span class="dot"></span>
+            <span><b>{{ pendingCount }}</b> Pending</span>
+            <span class="dot"></span>
+            <span><b>{{ pendingCount }}</b> In progress</span>
+            <span class="dot"></span>
+            <span><b>{{ doneCount }}</b> Completed</span>
+          </div>
+          }
         </div>
         <div class="hero-actions">
           <button
@@ -61,6 +98,15 @@
           </button>
         </div>
       </div>
+
+      @if (currentUser()?.role === 'admin') {
+      <div class="task-stat-grid" aria-label="Task overview">
+        <article><div><span>Total Tasks</span><span class="task-stat-icon">▤</span></div><strong>{{ total }}</strong><small>All created tasks</small></article>
+        <article><div><span>Pending</span><span class="task-stat-icon pending">✓</span></div><strong>{{ pendingCount }}</strong><small>Tasks waiting to be completed</small></article>
+        <article><div><span>Done</span><span class="task-stat-icon done">✓</span></div><strong>{{ doneCount }}</strong><small>Completed tasks</small></article>
+        <article><div><span>Disabled</span><span class="task-stat-icon disabled">⊘</span></div><strong>{{ disabledCount }}</strong><small>Disabled tasks</small></article>
+      </div>
+      }
 
       <div class="summary" *ngIf="summary" role="status">
         <span class="summary-icon" aria-hidden="true">✨</span>
@@ -235,6 +281,35 @@
         </button>
       </div>
 
+      @if (currentUser()?.role === 'user') {
+      <div class="task-table-wrap" *ngIf="!loading && filteredTasks.length > 0">
+        <table class="task-table">
+          <thead>
+            <tr><th>ID</th><th>Task</th><th>Priority</th><th>Status</th><th>Due</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let task of filteredTasks">
+              <td>#{{ task.id }}</td>
+              <td><strong>{{ task.title }}</strong><small *ngIf="task.description">{{ task.description }}</small></td>
+              <td><span class="priority" [class.low]="task.priority === 'low'" [class.medium]="task.priority === 'medium'" [class.high]="task.priority === 'high'">{{ task.priority }}</span></td>
+              <td><span class="status" [class.done]="task.status === 'done'" [class.pending]="task.status === 'pending'">{{ task.status === 'done' ? 'Completed' : 'Pending' }}</span></td>
+              <td>{{ task.dueDate ? (task.dueDate | date: 'mediumDate') : '—' }}</td>
+              <td>
+                <div class="task-table-actions">
+                  <button type="button" [disabled]="!task.isActive || isUpdating(task.id)" (click)="toggleStatus(task)">
+                    {{ task.status === 'done' ? 'Mark Pending' : 'Mark as Done' }}
+                  </button>
+                  <button type="button" [disabled]="isUpdating(task.id)" (click)="toggleTaskState(task)">
+                    {{ task.isActive ? 'Disable' : 'Restore' }}
+                  </button>
+                  <button class="danger" type="button" [disabled]="isUpdating(task.id)" (click)="deleteTask(task)">Delete</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      } @else {
       <div class="task-grid" *ngIf="!loading && filteredTasks.length > 0">
         <article
           class="task-card"
@@ -309,6 +384,7 @@
           </div>
         </article>
       </div>
+      }
     </section>
   </main>
 </div>

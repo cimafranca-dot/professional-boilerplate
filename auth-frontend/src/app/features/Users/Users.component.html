@@ -1,37 +1,39 @@
 <div class="users-shell">
-  <header class="users-nav">
-    <a class="brand" routerLink="/dashboard" aria-label="Task Management admin console">
-      <span class="brand-mark" aria-hidden="true">✓</span>
-      <span>Task Management</span>
-    </a>
+  @if (currentUser(); as account) {
+    <aside class="admin-sidebar users-sidebar">
+      <a class="sidebar-brand" routerLink="/dashboard" aria-label="AdminPanel home">
+        <span class="sidebar-mark">A</span>
+        <span><strong>AdminPanel</strong><small>Management System</small></span>
+      </a>
+      <p class="sidebar-label">MAIN MENU</p>
+      <nav class="sidebar-nav" aria-label="Admin navigation">
+        <a routerLink="/dashboard"><span aria-hidden="true">▦</span> Overview</a>
+        <a routerLink="/tasks"><span aria-hidden="true">✓</span> Task Management</a>
+        <a class="active" routerLink="/users" routerLinkActive="active"><span aria-hidden="true">♙</span> User Management</a>
+      </nav>
+      <div class="sidebar-account">
+        <div class="sidebar-avatar">{{ account.name.charAt(0) | uppercase }}</div>
+        <div><strong>{{ account.name }}</strong><span>Administrator</span></div>
+        <button type="button" (click)="logout()">↪ Logout</button>
+      </div>
+    </aside>
+  }
 
-    <nav aria-label="Main navigation">
-      <a routerLink="/dashboard" routerLinkActive="active">Overview</a>
-      <a routerLink="/tasks" routerLinkActive="active">Tasks</a>
-      <a routerLink="/users" routerLinkActive="active">User Management</a>
-    </nav>
-
-    <div class="nav-account">
-      @if (currentUser(); as user) {
-        <span class="account-chip">{{ user.name }} · {{ user.role }}</span>
+  <main class="users-main">
+    <header class="users-topbar">
+      <div><p>Pages / Admin</p><h1>User Management</h1></div>
+      @if (currentUser(); as account) {
+        <div class="users-top-actions"><span class="role-pill">● ADMIN</span><span class="top-avatar">{{ account.name.charAt(0) | uppercase }}</span></div>
       }
-      <button class="button button-muted" type="button" (click)="logout()">
-        Logout
-      </button>
-    </div>
-  </header>
+    </header>
 
-  <main class="users-page">
+    <div class="users-page">
     <section class="users-panel" aria-labelledby="users-title">
       <div class="panel-heading">
         <div>
-          <h1 id="users-title">Directory &amp; Role Controls</h1>
+          <h1 id="users-title">User Management</h1>
           <p class="directory-description">
             Create accounts, manage roles, and control access to your workspace.
-          </p>
-          <p class="directory-counts">
-            {{ users.length }} total · {{ activeAdminCount }} Admin
-            · {{ disabledCount }} Disabled
           </p>
         </div>
         <div class="heading-actions">
@@ -51,6 +53,11 @@
             Refresh List
           </button>
         </div>
+      </div>
+
+      <div class="directory-stats">
+        <article><div><span>Total Users</span><span class="directory-icon">♙</span></div><strong>{{ users.length }}</strong><small>Registered accounts</small></article>
+        <article><div><span>Active Users</span><span class="directory-icon active-icon">✓</span></div><strong>{{ users.length - disabledCount }}</strong><small>Accounts enabled</small></article>
       </div>
 
       @if (notice) {
@@ -270,5 +277,6 @@
         </div>
       }
     </section>
+    </div>
   </main>
 </div>

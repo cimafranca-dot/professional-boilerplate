@@ -9,9 +9,32 @@ export const helmetMiddleware = helmet({
 });
 
 export const corsMiddleware = cors({
-    origin: config.isProd
-        ? config.frontendUrl
-        : ['http://localhost:4200', 'http://localhost:3000'],
+    origin: (origin, callback) => {
+        if (!origin) {
+            callback(null, true);
+            return;
+        }
+
+        const allowedOrigins = new Set([
+            config.frontendUrl,
+            'http://localhost:4200',
+            'http://localhost:4301',
+            'http://127.0.0.1:4200',
+            'http://127.0.0.1:4301',
+        ]);
+
+        if (config.isDev && allowedOrigins.has(origin)) {
+            callback(null, true);
+            return;
+        }
+
+        if (config.isProd && origin === config.frontendUrl) {
+            callback(null, true);
+            return;
+        }
+
+        callback(new Error(`CORS origin denied: ${origin}`));
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],

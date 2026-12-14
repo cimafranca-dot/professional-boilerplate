@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
@@ -41,6 +41,7 @@ interface ApiResponse<T> {
 })
 export class TasksComponent implements OnInit {
   private readonly http = inject(HttpClient);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly authService = inject(AuthService);
   private readonly tasksUrl = `${environment.apiUrl}/tasks`;
 
@@ -139,6 +140,7 @@ export class TasksComponent implements OnInit {
       next: (response) => {
         this.tasks = response.data;
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (error: HttpErrorResponse) => {
         this.error = this.getErrorMessage(
@@ -146,6 +148,7 @@ export class TasksComponent implements OnInit {
           'Could not load tasks. Please try again.'
         );
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
