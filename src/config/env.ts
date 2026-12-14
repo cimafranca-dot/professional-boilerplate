@@ -16,9 +16,10 @@ const envSchema = Joi.object({
    DB_SSL: Joi.boolean().default(false),
   FRONTEND_URL: Joi.string().uri().default('http://localhost:4200'),
   INITIAL_ADMIN_EMAIL: Joi.string()
+    .trim()
     .email({ tlds: { allow: false } })
     .empty('')
-    .optional(),
+    .default(''),
 
   // Add JWT configuration
   JWT_SECRET: Joi.string().min(32).required(),
